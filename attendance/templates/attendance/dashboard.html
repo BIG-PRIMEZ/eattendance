@@ -1,0 +1,261 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Dashboard - E-Attendance{% endblock %}
+
+{% block page_title %}Lecturer Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Welcome Message -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="card-title mb-2">Dashboard</h2>
+                    <p class="text-muted mb-0">Welcome back! Here's what's happening with your courses today.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <!-- My Courses -->
+        <div class="col-md-3">
+            <div class="stat-card blue">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background: #3b82f6;">
+                        <i class="bi bi-book"></i>
+                    </div>
+                    <div class="text-end">
+                        <div class="stat-number">{{ total_courses }}</div>
+                        <div class="stat-label">My Courses</div>
+                        <div class="stat-description">Active courses</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Students -->
+        <div class="col-md-3">
+            <div class="stat-card green">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background: #10b981;">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div class="text-end">
+                        <div class="stat-number">{{ total_students }}</div>
+                        <div class="stat-label">Total Students</div>
+                        <div class="stat-description">Enrolled students</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Sessions -->
+        <div class="col-md-3">
+            <div class="stat-card yellow">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background: #f59e0b;">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                    <div class="text-end">
+                        <div class="stat-number">{{ today_sessions }}</div>
+                        <div class="stat-label">Today's Sessions</div>
+                        <div class="stat-description">Sessions scheduled</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Rate -->
+        <div class="col-md-3">
+            <div class="stat-card purple">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background: #8b5cf6;">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <div class="text-end">
+                        <div class="stat-number">{{ attendance_rate }}%</div>
+                        <div class="stat-label">Attendance Rate</div>
+                        <div class="stat-description">Overall average</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-4">
+                    <h5 class="card-title mb-3">Quick Actions</h5>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <a href="{% url 'create_session' %}" class="btn btn-primary w-100 py-3">
+                                <i class="bi bi-plus-circle me-2"></i>
+                                Create New Session
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'take_attendance' session_id=1 %}" class="btn btn-secondary w-100 py-3">
+                                <i class="bi bi-camera me-2"></i>
+                                Take Attendance
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'enroll_face' %}" class="btn btn-success w-100 py-3">
+                                <i class="bi bi-person-check me-2"></i>
+                                Enroll Student Face
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Sessions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Sessions</h5>
+                    <a href="{% url 'sessions' %}" class="btn btn-outline-light btn-sm">View All Sessions</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_sessions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Course</th>
+                                        <th>Session Title</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                        <th>Attendance</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for session in recent_sessions %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ session.course.course_code }}</div>
+                                            <small class="text-muted">{{ session.course.course_title }}</small>
+                                        </td>
+                                        <td>{{ session.session_title }}</td>
+                                        <td>
+                                            {{ session.session_date|date:"M d, Y" }}
+                                            {% if session.is_today %}
+                                                <span class="badge bg-primary ms-1">Today</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ session.start_time|time:"g:i A" }}</td>
+                                        <td>
+                                            {% if session.status == 'completed' %}
+                                                <span class="badge bg-success">Completed</span>
+                                            {% elif session.status == 'ongoing' %}
+                                                <span class="badge bg-warning">Ongoing</span>
+                                            {% elif session.status == 'scheduled' %}
+                                                <span class="badge bg-info">Scheduled</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                    <div class="progress-bar" 
+                                                         role="progressbar" 
+                                                         data-width="{{ session.get_attendance_percentage }}"
+                                                         aria-valuenow="{{ session.get_attendance_percentage }}" 
+                                                         aria-valuemin="0" 
+                                                         aria-valuemax="100"></div>
+                                                </div>
+                                                <small class="text-muted">{{ session.get_attendance_percentage }}%</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'session_detail' session.id %}" class="btn btn-outline-primary">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                {% if session.status == 'scheduled' and session.is_today %}
+                                                    <a href="{% url 'start_attendance' session.id %}" class="btn btn-outline-success">
+                                                        <i class="bi bi-play"></i>
+                                                    </a>
+                                                {% elif session.status == 'ongoing' %}
+                                                    <a href="{% url 'take_attendance' session.id %}" class="btn btn-outline-warning">
+                                                        <i class="bi bi-camera"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <div class="mb-3">
+                                <i class="bi bi-calendar-x display-1 text-muted"></i>
+                            </div>
+                            <h5 class="text-muted">No recent sessions</h5>
+                            <p class="text-muted mb-3">You haven't created any sessions yet.</p>
+                            <a href="{% url 'create_session' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-2"></i>
+                                Create Your First Session
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar widths from data attributes
+    const progressBars = document.querySelectorAll('.progress-bar[data-width]');
+    progressBars.forEach(bar => {
+        const width = bar.getAttribute('data-width');
+        bar.style.width = width + '%';
+    });
+
+    // Animate stat cards on load
+    const statCards = document.querySelectorAll('.stat-card');
+    statCards.forEach((card, index) => {
+        setTimeout(() => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'all 0.5s ease';
+            
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100);
+        }, index * 100);
+    });
+
+    // Real-time clock
+    function updateTime() {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString();
+        const dateString = now.toLocaleDateString();
+        
+        // You can add a clock element if needed
+        console.log(`Current time: ${timeString} on ${dateString}`);
+    }
+    
+    updateTime();
+    setInterval(updateTime, 1000);
+});
+</script>
+{% endblock %}

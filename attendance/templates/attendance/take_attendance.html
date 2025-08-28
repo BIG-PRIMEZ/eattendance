@@ -1,0 +1,639 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Take Attendance - {{ session.session_title }}{% endblock %}
+{% block page_title %}Take Attendance{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        position: relative;
+        max-width: 640px;
+        margin: 0 auto;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        background: #000;
+    }
+
+    .camera-feed {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .camera-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border: 4px solid transparent;
+        border-radius: 0.75rem;
+        transition: all 0.3s ease;
+        pointer-events: none;
+    }
+
+    .camera-overlay.detecting {
+        border-color: #f59e0b;
+        animation: pulse 2s infinite;
+    }
+
+    .camera-overlay.success {
+        border-color: #10b981;
+        animation: flash 0.5s;
+    }
+
+    .camera-overlay.error {
+        border-color: #ef4444;
+        animation: shake 0.5s;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    @keyframes flash {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    .recognition-result {
+        border-left: 4px solid #10b981;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+    }
+
+    .instruction-card {
+        background: linear-gradient(135deg, #e0f2fe 0%, #f3e5f5 100%);
+        border: none;
+        border-radius: 0.75rem;
+    }
+
+    .btn-camera {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 0.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-camera:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-stop {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border: none;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+    }
+
+    .confidence-bar {
+        height: 4px;
+        border-radius: 2px;
+        background: #e5e7eb;
+        overflow: hidden;
+    }
+
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
+        border-radius: 2px;
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Session Information -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-camera me-2"></i>
+                    {{ session.course.course_code }} - {{ session.session_title }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-2">
+                            <i class="bi bi-calendar3 me-2 text-primary"></i>
+                            <strong>Date:</strong> {{ session.session_date|date:"F d, Y" }}
+                        </p>
+                        <p class="mb-2">
+                            <i class="bi bi-clock me-2 text-primary"></i>
+                            <strong>Time:</strong> {{ session.start_time|time:"g:i A" }} - {{ session.end_time|time:"g:i A" }}
+                        </p>
+                        <p class="mb-0">
+                            <i class="bi bi-geo-alt me-2 text-primary"></i>
+                            <strong>Location:</strong> {{ session.location|default:"Not specified" }}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-2">
+                            <i class="bi bi-people me-2 text-success"></i>
+                            <strong>Enrolled Students:</strong> {{ students_count }}
+                        </p>
+                        <p class="mb-2">
+                            <i class="bi bi-person-check me-2 text-info"></i>
+                            <strong>With Face Data:</strong> {{ students_count }}
+                        </p>
+                        <p class="mb-0">
+                            <i class="bi bi-activity me-2 text-warning"></i>
+                            <strong>Status:</strong> 
+                            <span class="status-badge bg-warning text-dark">{{ session.get_status_display }}</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Camera Section -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-camera-video me-2"></i>
+                    Face Recognition Camera
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Camera Feed -->
+                <div class="camera-container mb-4">
+                    <video id="video" class="camera-feed" autoplay muted playsinline style="display: none;"></video>
+                    <div class="camera-overlay" id="overlay"></div>
+                    <div id="camera-placeholder" class="text-center py-5 bg-dark text-white rounded">
+                        <i class="bi bi-camera display-1 mb-3"></i>
+                        <h4 class="mb-3">Position Students for Recognition</h4>
+                        <p class="mb-4">Click "Start Camera" to begin face recognition</p>
+                        <button id="startCamera" class="btn btn-camera btn-lg">
+                            <i class="bi bi-camera-video me-2"></i>
+                            Start Camera
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Camera Controls -->
+                <div class="text-center" id="camera-controls" style="display: none;">
+                    <button id="recognizeFace" class="btn btn-camera btn-lg me-3">
+                        <i class="bi bi-person-check me-2"></i>
+                        <span id="recognizeText">Recognize Face</span>
+                    </button>
+                    <button id="stopCamera" class="btn btn-stop btn-lg">
+                        <i class="bi bi-camera-video-off me-2"></i>
+                        Stop Camera
+                    </button>
+                </div>
+                
+                <!-- Processing Indicator -->
+                <div id="processingIndicator" class="text-center mt-3" style="display: none;">
+                    <div class="spinner-border text-primary me-2" role="status">
+                        <span class="visually-hidden">Processing...</span>
+                    </div>
+                    <span class="text-muted">Processing face recognition...</span>
+                </div>
+                
+                <!-- Instructions -->
+                <div class="card instruction-card mt-4">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Recognition Instructions
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-2">
+                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                        Ensure good lighting conditions
+                                    </li>
+                                    <li class="mb-2">
+                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                        Students should face the camera directly
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-2">
+                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                        Only one face visible at a time
+                                    </li>
+                                    <li class="mb-2">
+                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                        Click "Recognize" when positioned
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Results & Stats Section -->
+    <div class="col-lg-4">
+        <!-- Live Stats -->
+        <div class="stats-card mb-4">
+            <h5 class="mb-3">
+                <i class="bi bi-graph-up me-2"></i>
+                Live Statistics
+            </h5>
+            <div class="row text-center">
+                <div class="col-6">
+                    <div class="h2 mb-1" id="presentCount">0</div>
+                    <small>Present</small>
+                </div>
+                <div class="col-6">
+                    <div class="h2 mb-1">{{ students_count }}</div>
+                    <small>Total</small>
+                </div>
+            </div>
+            <div class="mt-3">
+                <div class="d-flex justify-content-between mb-2">
+                    <small>Attendance Progress</small>
+                    <small id="attendancePercentage">0%</small>
+                </div>
+                <div class="progress">
+                    <div id="attendanceProgress" class="progress-bar bg-light" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recognition Results -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-check me-2"></i>
+                    Recognition Results
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div id="recognitionResults" class="p-3">
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-person-plus display-4 mb-3"></i>
+                        <p class="mb-0">No students recognized yet</p>
+                        <small>Start the camera to begin recognition</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-lightning me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'session_detail' session.id %}" class="btn btn-outline-primary">
+                        <i class="bi bi-eye me-2"></i>
+                        View Session Details
+                    </a>
+                    <button id="endAttendance" class="btn btn-outline-danger" onclick="endAttendanceSession()">
+                        <i class="bi bi-stop-circle me-2"></i>
+                        End Attendance
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let stream = null;
+let recognitionActive = false;
+let presentStudents = new Set();
+let recognitionInterval = null;
+
+// Function to get CSRF token from cookies
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeElements();
+    setupEventListeners();
+});
+
+function initializeElements() {
+    window.video = document.getElementById('video');
+    window.overlay = document.getElementById('overlay');
+    window.placeholder = document.getElementById('camera-placeholder');
+    window.controls = document.getElementById('camera-controls');
+    window.startBtn = document.getElementById('startCamera');
+    window.stopBtn = document.getElementById('stopCamera');
+    window.recognizeBtn = document.getElementById('recognizeFace');
+    window.recognizeText = document.getElementById('recognizeText');
+    window.processingIndicator = document.getElementById('processingIndicator');
+    window.resultsDiv = document.getElementById('recognitionResults');
+    window.presentCountSpan = document.getElementById('presentCount');
+    window.progressBar = document.getElementById('attendanceProgress');
+    window.percentageSpan = document.getElementById('attendancePercentage');
+}
+
+function setupEventListeners() {
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    recognizeBtn.addEventListener('click', recognizeFace);
+    
+    // Stop camera when page unloads
+    window.addEventListener('beforeunload', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+}
+
+async function startCamera() {
+    try {
+        // Request camera access with specific constraints
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                facingMode: 'user',
+                width: { ideal: 640 },
+                height: { ideal: 480 }
+            } 
+        });
+        
+        video.srcObject = stream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        controls.style.display = 'block';
+        
+        overlay.classList.add('detecting');
+        
+        // Show success message
+        showMessage('Camera started successfully!', 'success');
+        
+    } catch (error) {
+        console.error('Camera error:', error);
+        showMessage('Error accessing camera: ' + error.message, 'error');
+    }
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    
+    video.style.display = 'none';
+    placeholder.style.display = 'block';
+    controls.style.display = 'none';
+    overlay.classList.remove('detecting', 'success', 'error');
+    
+    showMessage('Camera stopped', 'info');
+}
+
+async function recognizeFace() {
+    if (!stream || recognitionActive) return;
+    
+    setRecognitionState(true);
+    
+    try {
+        // Capture frame from video
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0);
+        
+        // Convert to base64
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send to server for recognition
+        const response = await fetch('{% url "process_face_recognition" session.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: 'image=' + encodeURIComponent(imageData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            handleSuccessfulRecognition(result);
+        } else {
+            handleFailedRecognition(result.message || 'No face recognized');
+        }
+        
+    } catch (error) {
+        console.error('Recognition error:', error);
+        handleFailedRecognition('Recognition failed: ' + error.message);
+    } finally {
+        setRecognitionState(false);
+    }
+}
+
+function setRecognitionState(active) {
+    recognitionActive = active;
+    recognizeBtn.disabled = active;
+    
+    if (active) {
+        recognizeText.textContent = 'Processing...';
+        processingIndicator.style.display = 'block';
+        overlay.classList.remove('detecting');
+        overlay.classList.add('detecting');
+    } else {
+        recognizeText.textContent = 'Recognize Face';
+        processingIndicator.style.display = 'none';
+    }
+}
+
+function handleSuccessfulRecognition(result) {
+    overlay.classList.remove('detecting');
+    overlay.classList.add('success');
+    
+    // Add recognized students to results
+    result.recognized_students.forEach(student => {
+        addRecognizedStudent(student);
+        presentStudents.add(student.matric_number);
+    });
+    
+    updateStats();
+    showMessage(result.message, 'success');
+    
+    // Reset overlay after animation
+    setTimeout(() => {
+        overlay.classList.remove('success');
+        overlay.classList.add('detecting');
+    }, 1500);
+}
+
+function handleFailedRecognition(message) {
+    overlay.classList.remove('detecting');
+    overlay.classList.add('error');
+    
+    showMessage(message, 'warning');
+    
+    // Reset overlay after animation
+    setTimeout(() => {
+        overlay.classList.remove('error');
+        overlay.classList.add('detecting');
+    }, 1500);
+}
+
+function addRecognizedStudent(student) {
+    // Remove placeholder if it exists
+    const placeholder = resultsDiv.querySelector('.text-center.text-muted');
+    if (placeholder) {
+        placeholder.remove();
+    }
+    
+    const timestamp = new Date().toLocaleTimeString();
+    const confidenceWidth = Math.min(student.confidence, 100);
+    
+    const resultHTML = `
+        <div class="recognition-result border-start border-success border-3 p-3 mb-3 bg-light">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h6 class="mb-1 text-success">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        ${student.student_name}
+                    </h6>
+                    <small class="text-muted">${student.matric_number}</small>
+                </div>
+                <small class="text-muted">${timestamp}</small>
+            </div>
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="text-muted">Confidence</small>
+                    <small class="fw-semibold">${student.confidence}%</small>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" style="width: ${confidenceWidth}%"></div>
+                </div>
+            </div>
+            <span class="badge bg-success">Present</span>
+        </div>
+    `;
+    
+    resultsDiv.insertAdjacentHTML('afterbegin', resultHTML);
+    
+    // Keep only latest 5 results
+    const results = resultsDiv.querySelectorAll('.recognition-result');
+    if (results.length > 5) {
+        results[results.length - 1].remove();
+    }
+}
+
+function updateStats() {
+    const presentCount = presentStudents.size;
+    const totalStudents = Number('{{ students_count }}');
+    const percentage = totalStudents > 0 ? Math.round((presentCount / totalStudents) * 100) : 0;
+    
+    presentCountSpan.textContent = presentCount;
+    percentageSpan.textContent = percentage + '%';
+    progressBar.style.width = percentage + '%';
+    progressBar.setAttribute('aria-valuenow', percentage);
+    
+    // Update progress bar color based on percentage
+    progressBar.className = 'progress-bar';
+    if (percentage >= 80) {
+        progressBar.classList.add('bg-success');
+    } else if (percentage >= 60) {
+        progressBar.classList.add('bg-warning');
+    } else {
+        progressBar.classList.add('bg-danger');
+    }
+}
+
+function showMessage(message, type) {
+    // Create toast notification
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+        }
+    }, 5000);
+}
+
+function endAttendanceSession() {
+    if (confirm('Are you sure you want to end the attendance session?')) {
+        // Update session status
+        fetch('{% url "session_detail" session.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: 'action=end_attendance'
+        }).then(() => {
+            window.location.href = '{% url "session_detail" session.id %}';
+        });
+    }
+}
+
+// Auto-cleanup function
+setInterval(() => {
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach((alert, index) => {
+        if (index >= 3) { // Keep only latest 3 alerts
+            alert.remove();
+        }
+    });
+}, 10000);
+</script>
+{% endblock %}

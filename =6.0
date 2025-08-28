@@ -1,0 +1,8 @@
+Collecting face_recognition_models==0.3.0
+  Using cached face_recognition_models-0.3.0-py2.py3-none-any.whl
+Collecting Click
+  Using cached click-8.2.1-py3-none-any.whl.metadata (2.5 kB)
+Using cached click-8.2.1-py3-none-any.whl (102 kB)
+Installing collected packages: face_recognition_models, Click
+
+Successfully installed Click-8.2.1 face_recognition_models-0.3.0

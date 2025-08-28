@@ -1,0 +1,546 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}{{ student.get_full_name }} - Student Detail{% endblock %}
+{% block page_title %}Student Detail{% endblock %}
+
+{% block content %}
+<!-- Student Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-person me-2"></i>
+                    {{ student.get_full_name }}
+                </h5>
+                <div>
+                    {% if not student.face_enrolled %}
+                        <a href="/enroll-face/{{ student.id }}/" class="btn btn-success btn-sm">
+                            <i class="bi bi-camera me-1"></i>
+                            Enroll Face
+                        </a>
+                    {% endif %}
+                    <div class="btn-group">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="/students/{{ student.id }}/edit/">
+                                    <i class="bi bi-pencil me-2"></i>Edit Student
+                                </a>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" onclick="exportStudentData('{{ student.id }}')">
+                                    <i class="bi bi-download me-2"></i>Export Data
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item text-danger" onclick="showRemoveModal()">
+                                    <i class="bi bi-trash me-2"></i>Remove Student
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Student Photo & Basic Info -->
+                    <div class="col-md-3 text-center">
+                        <div class="mb-3">
+                            {% if student.face_image %}
+                                <img src="{{ student.face_image.url }}" 
+                                     alt="{{ student.get_full_name }}"
+                                     class="rounded-circle shadow"
+                                     style="width: 150px; height: 150px; object-fit: cover;">
+                            {% else %}
+                                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto shadow"
+                                     style="width: 150px; height: 150px;">
+                                    <i class="bi bi-person display-1 text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <h4 class="mb-1">{{ student.get_full_name }}</h4>
+                        <p class="text-muted mb-2">{{ student.matric_number }}</p>
+                        
+                        {% if student.face_enrolled %}
+                            <span class="badge bg-success mb-2">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Face Enrolled
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning mb-2">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                Face Not Enrolled
+                            </span>
+                        {% endif %}
+                        
+                        {% if student.is_active %}
+                            <span class="badge bg-primary">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Student Details -->
+                    <div class="col-md-9">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3">
+                                    <i class="bi bi-person-lines-fill me-2"></i>
+                                    Personal Information
+                                </h6>
+                                
+                                <div class="mb-2">
+                                    <strong>Email:</strong>
+                                    <span class="text-muted">{{ student.email }}</span>
+                                </div>
+                                
+                                {% if student.phone_number %}
+                                    <div class="mb-2">
+                                        <strong>Phone:</strong>
+                                        <span class="text-muted">{{ student.phone_number }}</span>
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="mb-2">
+                                    <strong>Level:</strong>
+                                    <span class="badge bg-info">{{ student.get_level_display }}</span>
+                                </div>
+                                
+                                <div class="mb-2">
+                                    <strong>Department:</strong>
+                                    <span class="text-muted">{{ student.department }}</span>
+                                </div>
+                                
+                                <div class="mb-2">
+                                    <strong>Joined:</strong>
+                                    <span class="text-muted">{{ student.created_at|date:"F d, Y" }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h6 class="text-success mb-3">
+                                    <i class="bi bi-graph-up me-2"></i>
+                                    Academic Performance
+                                </h6>
+                                
+                                <div class="row text-center mb-3">
+                                    <div class="col-4">
+                                        <div class="border rounded p-2">
+                                            <div class="h4 text-primary mb-1">{{ courses.count }}</div>
+                                            <small class="text-muted">Courses</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="border rounded p-2">
+                                            <div class="h4 text-success mb-1">{{ student.get_attendance_percentage }}%</div>
+                                            <small class="text-muted">Attendance</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="border rounded p-2">
+                                            <div class="h4 text-info mb-1">{{ attendances.count }}</div>
+                                            <small class="text-muted">Sessions</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Overall Attendance Progress -->
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small><strong>Overall Attendance</strong></small>
+                                        <small>{{ student.get_attendance_percentage }}%</small>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar" 
+                                             data-width="{{ student.get_attendance_percentage }}"
+                                             role="progressbar"></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Performance Rating -->
+                                <div class="mb-2">
+                                    <strong>Performance:</strong>
+                                    {% if student.get_attendance_percentage >= 80 %}
+                                        <span class="badge bg-success">Excellent</span>
+                                    {% elif student.get_attendance_percentage >= 60 %}
+                                        <span class="badge bg-warning">Good</span>
+                                    {% elif student.get_attendance_percentage >= 40 %}
+                                        <span class="badge bg-orange">Fair</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Needs Improvement</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Course Enrollment -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-book me-2"></i>
+                    Course Enrollment
+                </h5>
+                <span class="badge bg-primary">{{ courses.count }} Course{{ courses.count|pluralize }}</span>
+            </div>
+            <div class="card-body">
+                {% if courses %}
+                    <div class="row">
+                        {% for course in courses %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-start border-primary border-3">
+                                <div class="card-body p-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title mb-1">{{ course.course_code }}</h6>
+                                            <p class="text-muted small mb-2">{{ course.course_title }}</p>
+                                            <div class="small">
+                                                <span class="badge bg-light text-dark me-1">{{ course.course_unit }} Units</span>
+                                                <span class="badge bg-light text-dark me-1">{{ course.get_level_display }}</span>
+                                                <span class="badge bg-light text-dark">{{ course.get_semester_display }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="h6 text-primary">{{ student.get_attendance_percentage|default:0 }}%</div>
+                                            <small class="text-muted">Attendance</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-book display-1 text-muted mb-3"></i>
+                        <p class="text-muted">Student is not enrolled in any courses yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Attendance -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock-history me-2"></i>
+                    Recent Attendance
+                </h5>
+                <button class="btn btn-outline-primary btn-sm" onclick="exportStudentData('{{ student.id }}')">
+                    <i class="bi bi-download me-1"></i>
+                    Export History
+                </button>
+            </div>
+            <div class="card-body p-0">
+                {% if attendances %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Course</th>
+                                    <th>Session</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Marked By</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attendance in attendances %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ attendance.session.course.course_code }}</div>
+                                        <small class="text-muted">{{ attendance.session.course.course_title }}</small>
+                                    </td>
+                                    <td>{{ attendance.session.session_title }}</td>
+                                    <td>
+                                        {{ attendance.session.session_date|date:"M d, Y" }}
+                                        {% if attendance.session.is_today %}
+                                            <span class="badge bg-primary ms-1">Today</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if attendance.status == 'present' %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Present
+                                            </span>
+                                        {% elif attendance.status == 'late' %}
+                                            <span class="badge bg-warning">
+                                                <i class="bi bi-clock me-1"></i>
+                                                Late
+                                            </span>
+                                        {% elif attendance.status == 'excused' %}
+                                            <span class="badge bg-info">
+                                                <i class="bi bi-info-circle me-1"></i>
+                                                Excused
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle me-1"></i>
+                                                Absent
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if attendance.marked_by_face_recognition %}
+                                            <span class="badge bg-primary">
+                                                <i class="bi bi-camera me-1"></i>
+                                                Face Recognition
+                                            </span>
+                                            {% if attendance.confidence_score %}
+                                                <br><small class="text-muted">{{ attendance.confidence_score }}% confidence</small>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-pencil me-1"></i>
+                                                Manual
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div>{{ attendance.marked_at|time:"g:i A" }}</div>
+                                        <small class="text-muted">{{ attendance.marked_at|date:"M d" }}</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Show more link if there are more records -->
+                    {% if attendances.count >= 10 %}
+                        <div class="card-footer text-center">
+                            <a href="#" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-arrow-down me-1"></i>
+                                Load More Records
+                            </a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="bi bi-clock-history display-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No attendance records</h5>
+                        <p class="text-muted">This student hasn't attended any sessions yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Back Button -->
+<div class="row mt-4">
+    <div class="col-12">
+        <a href="{% url 'students' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Students
+        </a>
+    </div>
+</div>
+
+<!-- Remove Student Modal -->
+<div class="modal fade" id="removeStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                    Remove Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">What would you like to do with <strong>{{ student.get_full_name }}</strong>?</p>
+                
+                <div class="list-group">
+                    <button type="button" class="list-group-item list-group-item-action" onclick="removeStudent('remove_from_courses')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Remove from My Courses</h6>
+                        </div>
+                        <p class="mb-1">Remove student from courses you teach only</p>
+                        <small class="text-muted">Student data and other course enrollments preserved</small>
+                    </button>
+                    
+                    <button type="button" class="list-group-item list-group-item-action" onclick="removeStudent('deactivate')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Deactivate Student</h6>
+                        </div>
+                        <p class="mb-1">Deactivate student account temporarily</p>
+                        <small class="text-muted">Can be reactivated later, all data preserved</small>
+                    </button>
+                    
+                    <button type="button" class="list-group-item list-group-item-action list-group-item-danger" onclick="removeStudent('delete_permanently')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Delete Permanently</h6>
+                            <small class="text-danger">⚠️ Dangerous</small>
+                        </div>
+                        <p class="mb-1">Permanently delete all student data</p>
+                        <small class="text-danger">This action cannot be undone!</small>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar widths from data attributes
+    var progressBars = document.querySelectorAll('.progress-bar[data-width]');
+    progressBars.forEach(function(bar) {
+        var width = bar.getAttribute('data-width');
+        bar.style.width = width + '%';
+        
+        // Color code based on percentage
+        if (width >= 80) {
+            bar.classList.add('bg-success');
+        } else if (width >= 60) {
+            bar.classList.add('bg-warning');
+        } else {
+            bar.classList.add('bg-danger');
+        }
+    });
+    
+    // Smooth animations for cards
+    var cards = document.querySelectorAll('.card');
+    cards.forEach(function(card, index) {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'all 0.3s ease';
+        
+        setTimeout(function() {
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+});
+
+function showRemoveModal() {
+    var modal = new bootstrap.Modal(document.getElementById('removeStudentModal'));
+    modal.show();
+}
+
+function removeStudent(action) {
+    var actionText = {
+        'remove_from_courses': 'remove from your courses',
+        'deactivate': 'deactivate',
+        'delete_permanently': 'permanently delete'
+    };
+    
+    var confirmMessage = `Are you sure you want to ${actionText[action]} {{ student.get_full_name|escapejs }}?`;
+    
+    if (action === 'delete_permanently') {
+        confirmMessage += '\n\nThis action cannot be undone and will delete all data!';
+    }
+    
+    if (confirm(confirmMessage)) {
+        fetch('/students/{{ student.id }}/remove/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                'action': action
+            })
+        }).then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                
+                // Hide modal
+                bootstrap.Modal.getInstance(document.getElementById('removeStudentModal')).hide();
+                
+                // Redirect if necessary
+                if (data.redirect_url) {
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 2000);
+                } else if (action === 'remove_from_courses' || action === 'deactivate') {
+                    setTimeout(() => {
+                        window.location.href = '/students/';
+                    }, 2000);
+                }
+            } else {
+                showMessage(data.error || 'Operation failed', 'error');
+            }
+        }).catch(error => {
+            showMessage('Network error occurred', 'error');
+        });
+    }
+}
+
+function exportStudentData(studentId) {
+    showMessage('Preparing student data export...', 'info');
+    
+    // Create a temporary link and trigger download
+    var link = document.createElement('a');
+    link.href = `/students/${studentId}/export/`;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setTimeout(() => {
+        showMessage('Student data export started. Download will begin shortly.', 'success');
+    }, 1000);
+}
+
+function showMessage(message, type) {
+    var toast = document.createElement('div');
+    toast.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+        }
+    }, 5000);
+}
+
+function getCookie(name) {
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

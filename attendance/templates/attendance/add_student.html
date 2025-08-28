@@ -1,0 +1,385 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Add Student - E-Attendance{% endblock %}
+{% block page_title %}Add Student{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-plus me-2"></i>
+                    Add New Student
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Personal Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="bi bi-person me-2"></i>
+                                Personal Information
+                            </h6>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.matric_number.id_for_label }}" class="form-label">
+                                    Matric Number <span class="text-danger">*</span>
+                                </label>
+                                {{ form.matric_number }}
+                                {% if form.matric_number.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.matric_number.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                                            First Name <span class="text-danger">*</span>
+                                        </label>
+                                        {{ form.first_name }}
+                                        {% if form.first_name.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.first_name.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                                            Last Name <span class="text-danger">*</span>
+                                        </label>
+                                        {{ form.last_name }}
+                                        {% if form.last_name.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.last_name.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.email.id_for_label }}" class="form-label">
+                                    Email Address <span class="text-danger">*</span>
+                                </label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.email.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.phone_number.id_for_label }}" class="form-label">
+                                    Phone Number
+                                </label>
+                                {{ form.phone_number }}
+                                {% if form.phone_number.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.phone_number.errors }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Format: +234xxxxxxxxx or 08xxxxxxxxx
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Academic Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-success mb-3">
+                                <i class="bi bi-mortarboard me-2"></i>
+                                Academic Information
+                            </h6>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.level.id_for_label }}" class="form-label">
+                                    Level <span class="text-danger">*</span>
+                                </label>
+                                {{ form.level }}
+                                {% if form.level.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.level.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.department.id_for_label }}" class="form-label">
+                                    Department <span class="text-danger">*</span>
+                                </label>
+                                {{ form.department }}
+                                {% if form.department.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.department.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.courses.id_for_label }}" class="form-label">
+                                    Courses <span class="text-danger">*</span>
+                                </label>
+                                {{ form.courses }}
+                                {% if form.courses.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.courses.errors }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Hold Ctrl (Cmd on Mac) to select multiple courses
+                                </div>
+                            </div>
+                            
+                            <!-- Preview Card -->
+                            <div class="card bg-light border-0">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title text-muted mb-2">
+                                        <i class="bi bi-eye me-2"></i>
+                                        Student Preview
+                                    </h6>
+                                    <div id="studentPreview">
+                                        <div class="text-center py-3">
+                                            <i class="bi bi-person-circle display-4 text-muted"></i>
+                                            <p class="text-muted small mb-0">Fill the form to see preview</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'students' %}" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>
+                                    Back to Students
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-warning me-2">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>
+                                        Reset Form
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-2"></i>
+                                        Add Student
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Important Notes
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                All fields marked with <span class="text-danger">*</span> are required
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                Matric number must be unique
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                Email address must be unique
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                Students can be enrolled in multiple courses
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                Face enrollment can be done later
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success me-2"></i>
+                                Course selection can be updated anytime
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.querySelector('form');
+    var preview = document.getElementById('studentPreview');
+    
+    // Form fields
+    var matricField = document.getElementById('{{ form.matric_number.id_for_label }}');
+    var firstNameField = document.getElementById('{{ form.first_name.id_for_label }}');
+    var lastNameField = document.getElementById('{{ form.last_name.id_for_label }}');
+    var emailField = document.getElementById('{{ form.email.id_for_label }}');
+    var levelField = document.getElementById('{{ form.level.id_for_label }}');
+    var departmentField = document.getElementById('{{ form.department.id_for_label }}');
+    var coursesField = document.getElementById('{{ form.courses.id_for_label }}');
+    
+    // Update preview function
+    function updatePreview() {
+        var matric = matricField.value || 'Not specified';
+        var firstName = firstNameField.value || 'First';
+        var lastName = lastNameField.value || 'Name';
+        var email = emailField.value || 'email@example.com';
+        var level = levelField.options[levelField.selectedIndex].text || 'Not selected';
+        var department = departmentField.value || 'Not specified';
+        
+        var selectedCourses = Array.from(coursesField.selectedOptions).map(function(option) {
+            return option.text;
+        });
+        var coursesText = selectedCourses.length > 0 ? selectedCourses.join(', ') : 'No courses selected';
+        
+        preview.innerHTML = `
+            <div class="text-center mb-3">
+                <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 60px; height: 60px;">
+                    <span class="fw-bold">${firstName.charAt(0)}${lastName.charAt(0)}</span>
+                </div>
+            </div>
+            <div class="text-center">
+                <h6 class="mb-1">${firstName} ${lastName}</h6>
+                <p class="text-muted small mb-2">${matric}</p>
+                <div class="small">
+                    <div class="mb-1"><strong>Level:</strong> ${level}</div>
+                    <div class="mb-1"><strong>Department:</strong> ${department}</div>
+                    <div class="mb-1"><strong>Email:</strong> ${email}</div>
+                    <div><strong>Courses:</strong> ${coursesText}</div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add event listeners
+    var fields = [matricField, firstNameField, lastNameField, emailField, levelField, departmentField, coursesField];
+    fields.forEach(function(field) {
+        if (field) {
+            field.addEventListener('input', updatePreview);
+            field.addEventListener('change', updatePreview);
+        }
+    });
+    
+    // Initial preview update
+    updatePreview();
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        var hasErrors = false;
+        
+        // Check required fields
+        if (!matricField.value.trim()) {
+            showFieldError(matricField, 'Matric number is required');
+            hasErrors = true;
+        }
+        
+        if (!firstNameField.value.trim()) {
+            showFieldError(firstNameField, 'First name is required');
+            hasErrors = true;
+        }
+        
+        if (!lastNameField.value.trim()) {
+            showFieldError(lastNameField, 'Last name is required');
+            hasErrors = true;
+        }
+        
+        if (!emailField.value.trim()) {
+            showFieldError(emailField, 'Email is required');
+            hasErrors = true;
+        }
+        
+        if (!levelField.value) {
+            showFieldError(levelField, 'Level is required');
+            hasErrors = true;
+        }
+        
+        if (!departmentField.value.trim()) {
+            showFieldError(departmentField, 'Department is required');
+            hasErrors = true;
+        }
+        
+        if (coursesField.selectedOptions.length === 0) {
+            showFieldError(coursesField, 'At least one course must be selected');
+            hasErrors = true;
+        }
+        
+        if (hasErrors) {
+            e.preventDefault();
+            showMessage('Please fix the errors above', 'error');
+        }
+    });
+    
+    function showFieldError(field, message) {
+        // Remove existing error
+        var existingError = field.parentNode.querySelector('.field-error');
+        if (existingError) {
+            existingError.remove();
+        }
+        
+        // Add error styling
+        field.classList.add('is-invalid');
+        
+        // Add error message
+        var errorDiv = document.createElement('div');
+        errorDiv.className = 'text-danger small mt-1 field-error';
+        errorDiv.textContent = message;
+        field.parentNode.appendChild(errorDiv);
+        
+        // Remove error on input
+        field.addEventListener('input', function() {
+            field.classList.remove('is-invalid');
+            if (existingError) {
+                existingError.remove();
+            }
+        }, { once: true });
+    }
+    
+    function showMessage(message, type) {
+        var toast = document.createElement('div');
+        toast.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(toast);
+        
+        setTimeout(function() {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 5000);
+    }
+});
+</script>
+{% endblock %}

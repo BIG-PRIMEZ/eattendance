@@ -1,0 +1,463 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Edit Student - {{ student.get_full_name }}{% endblock %}
+{% block page_title %}Edit Student{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-pencil me-2"></i>
+                    Edit Student - {{ student.get_full_name }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Current Student Info -->
+                        <div class="col-md-4 text-center mb-4">
+                            <div class="mb-3">
+                                {% if student.face_image %}
+                                    <img src="{{ student.face_image.url }}" 
+                                         alt="{{ student.get_full_name }}"
+                                         class="rounded-circle shadow"
+                                         style="width: 120px; height: 120px; object-fit: cover;">
+                                {% else %}
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto shadow"
+                                         style="width: 120px; height: 120px;">
+                                        <i class="bi bi-person display-4 text-muted"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <h6>{{ student.get_full_name }}</h6>
+                            <p class="text-muted small mb-1">{{ student.matric_number }}</p>
+                            <p class="text-muted small">{{ student.level }} Level</p>
+                            
+                            {% if student.face_enrolled %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    Face Enrolled
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                    Not Enrolled
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Edit Form -->
+                        <div class="col-md-8">
+                            <div class="row">
+                                <!-- Personal Information -->
+                                <div class="col-12">
+                                    <h6 class="text-primary mb-3">
+                                        <i class="bi bi-person me-2"></i>
+                                        Personal Information
+                                    </h6>
+                                </div>
+                                
+                                <div class="col-md-12 mb-3">
+                                    <label for="{{ form.matric_number.id_for_label }}" class="form-label">
+                                        Matric Number <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.matric_number }}
+                                    {% if form.matric_number.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.matric_number.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                                        First Name <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.first_name }}
+                                    {% if form.first_name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.first_name.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                                        Last Name <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.last_name }}
+                                    {% if form.last_name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.last_name.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-12 mb-3">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label">
+                                        Email Address <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.email }}
+                                    {% if form.email.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.email.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-12 mb-3">
+                                    <label for="{{ form.phone_number.id_for_label }}" class="form-label">
+                                        Phone Number
+                                    </label>
+                                    {{ form.phone_number }}
+                                    {% if form.phone_number.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.phone_number.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Academic Information -->
+                                <div class="col-12">
+                                    <h6 class="text-success mb-3 mt-3">
+                                        <i class="bi bi-mortarboard me-2"></i>
+                                        Academic Information
+                                    </h6>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.level.id_for_label }}" class="form-label">
+                                        Level <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.level }}
+                                    {% if form.level.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.level.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.department.id_for_label }}" class="form-label">
+                                        Department <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.department }}
+                                    {% if form.department.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.department.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="col-md-12 mb-3">
+                                    <label for="{{ form.courses.id_for_label }}" class="form-label">
+                                        Courses <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.courses }}
+                                    {% if form.courses.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.courses.errors }}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">
+                                        Hold Ctrl (Cmd on Mac) to select multiple courses
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Warning Box -->
+                    <div class="alert alert-warning mt-4">
+                        <h6 class="alert-heading">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Important Notes
+                        </h6>
+                        <ul class="mb-0">
+                            <li>Changing the matric number or email will affect all existing records</li>
+                            <li>Removing courses will affect attendance history for those courses</li>
+                            <li>Face enrollment data will be preserved unless manually removed</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'students' %}" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>
+                                    Cancel
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-warning me-2">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>
+                                        Reset Changes
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-2"></i>
+                                        Update Student
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Quick Actions Card (Simplified - No URL Links) -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-lightning me-2"></i>
+                    Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <button class="btn btn-success w-100" onclick="enrollFace('{{ student.id }}')">
+                            <i class="bi bi-camera me-1"></i>
+                            {% if student.face_enrolled %}Re-enroll{% else %}Enroll{% endif %} Face
+                        </button>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <button class="btn btn-info w-100" onclick="exportStudentData('{{ student.id }}')">
+                            <i class="bi bi-download me-1"></i>
+                            Export Data
+                        </button>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-danger w-100" onclick="showRemoveModal()">
+                            <i class="bi bi-trash me-1"></i>
+                            Remove Student
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Remove Student Modal -->
+<div class="modal fade" id="removeStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                    Remove Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">What would you like to do with <strong>{{ student.get_full_name }}</strong>?</p>
+                
+                <div class="list-group">
+                    <button type="button" class="list-group-item list-group-item-action" onclick="removeStudent('remove_from_courses')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Remove from My Courses</h6>
+                        </div>
+                        <p class="mb-1">Remove student from courses you teach only</p>
+                        <small class="text-muted">Student data and other course enrollments preserved</small>
+                    </button>
+                    
+                    <button type="button" class="list-group-item list-group-item-action" onclick="removeStudent('deactivate')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Deactivate Student</h6>
+                        </div>
+                        <p class="mb-1">Deactivate student account temporarily</p>
+                        <small class="text-muted">Can be reactivated later, all data preserved</small>
+                    </button>
+                    
+                    <button type="button" class="list-group-item list-group-item-action list-group-item-danger" onclick="removeStudent('delete_permanently')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">Delete Permanently</h6>
+                            <small class="text-danger">⚠️ Dangerous</small>
+                        </div>
+                        <p class="mb-1">Permanently delete all student data</p>
+                        <small class="text-danger">This action cannot be undone!</small>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showRemoveModal() {
+    var modal = new bootstrap.Modal(document.getElementById('removeStudentModal'));
+    modal.show();
+}
+
+function removeStudent(action) {
+    var actionText = {
+        'remove_from_courses': 'remove from your courses',
+        'deactivate': 'deactivate',
+        'delete_permanently': 'permanently delete'
+    };
+    
+    var confirmMessage = `Are you sure you want to ${actionText[action]} {{ student.get_full_name|escapejs }}?`;
+    
+    if (action === 'delete_permanently') {
+        confirmMessage += '\n\nThis action cannot be undone and will delete all data!';
+    }
+    
+    if (confirm(confirmMessage)) {
+        fetch('/students/{{ student.id }}/remove/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                'action': action
+            })
+        }).then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                
+                // Hide modal
+                bootstrap.Modal.getInstance(document.getElementById('removeStudentModal')).hide();
+                
+                // Redirect if necessary
+                if (data.redirect_url) {
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 2000);
+                } else if (action === 'remove_from_courses' || action === 'deactivate') {
+                    setTimeout(() => {
+                        window.location.href = '/students/';
+                    }, 2000);
+                }
+            } else {
+                showMessage(data.error || 'Operation failed', 'error');
+            }
+        }).catch(error => {
+            showMessage('Network error occurred', 'error');
+        });
+    }
+}
+
+function exportStudentData(studentId) {
+    showMessage('Preparing student data export...', 'info');
+    
+    // Create a temporary link and trigger download
+    var link = document.createElement('a');
+    link.href = `/students/${studentId}/export/`;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setTimeout(() => {
+        showMessage('Student data export started. Download will begin shortly.', 'success');
+    }, 1000);
+}
+
+function enrollFace(studentId) {
+    // Navigate to face enrollment page
+    window.location.href = `/enroll-face/${studentId}/`;
+}
+
+function showMessage(message, type) {
+    var toast = document.createElement('div');
+    toast.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+        }
+    }, 5000);
+}
+
+function getCookie(name) {
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Form validation
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.querySelector('form');
+    
+    form.addEventListener('submit', function(e) {
+        var hasErrors = false;
+        
+        // Check required fields
+        var requiredFields = ['matric_number', 'first_name', 'last_name', 'email', 'level', 'department'];
+        
+        requiredFields.forEach(function(fieldName) {
+            var field = document.getElementsByName(fieldName)[0];
+            if (field && !field.value.trim()) {
+                showFieldError(field, 'This field is required');
+                hasErrors = true;
+            }
+        });
+        
+        // Check courses selection
+        var coursesField = document.getElementsByName('courses')[0];
+        if (coursesField && coursesField.selectedOptions.length === 0) {
+            showFieldError(coursesField, 'At least one course must be selected');
+            hasErrors = true;
+        }
+        
+        if (hasErrors) {
+            e.preventDefault();
+            showMessage('Please fix the errors above', 'error');
+        }
+    });
+});
+
+function showFieldError(field, message) {
+    var existingError = field.parentNode.querySelector('.field-error');
+    if (existingError) {
+        existingError.remove();
+    }
+    
+    field.classList.add('is-invalid');
+    
+    var errorDiv = document.createElement('div');
+    errorDiv.className = 'text-danger small mt-1 field-error';
+    errorDiv.textContent = message;
+    field.parentNode.appendChild(errorDiv);
+    
+    field.addEventListener('input', function() {
+        field.classList.remove('is-invalid');
+        var errorToRemove = field.parentNode.querySelector('.field-error');
+        if (errorToRemove) {
+            errorToRemove.remove();
+        }
+    }, { once: true });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Enroll Face - E-Attendance{% endblock %}
+{% block page_title %}Enroll Student Face{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-check me-2"></i>
+                    Face Enrollment
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Select students to enroll their faces for automated attendance tracking.
+                </p>
+
+                {% if students %}
+                    <div class="row">
+                        {% for student in students %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-body text-center">
+                                    <div class="mb-3">
+                                        {% if student.face_image %}
+                                            <img src="{{ student.face_image.url }}" 
+                                                 alt="{{ student.get_full_name }}"
+                                                 class="rounded-circle"
+                                                 style="width: 80px; height: 80px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto"
+                                                 style="width: 80px; height: 80px;">
+                                                <i class="bi bi-person display-6 text-muted"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <h6 class="card-title">{{ student.get_full_name }}</h6>
+                                    <p class="text-muted small mb-2">{{ student.matric_number }}</p>
+                                    <p class="text-muted small mb-3">{{ student.level }} Level</p>
+                                    
+                                    {% if student.face_enrolled %}
+                                        <span class="badge bg-success mb-2">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            Face Enrolled
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning mb-2">
+                                            <i class="bi bi-exclamation-circle me-1"></i>
+                                            Not Enrolled
+                                        </span>
+                                    {% endif %}
+                                    
+                                    <div class="mt-3">
+                                        <a href="{% url 'enroll_student_face' student.id %}" 
+                                           class="btn btn-primary btn-sm">
+                                            <i class="bi bi-camera me-1"></i>
+                                            {% if student.face_enrolled %}Update{% else %}Enroll{% endif %} Face
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="bi bi-person-check display-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">All students enrolled</h5>
+                        <p class="text-muted">All your students have their faces enrolled for attendance.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

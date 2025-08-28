@@ -1,0 +1,403 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Reports - E-Attendance{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-bar-chart me-2"></i>
+                    Attendance Reports & Analytics
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Filters -->
+                <form method="get" class="row g-3 mb-4" id="reportForm">
+                    <div class="col-md-4">
+                        <label class="form-label">Course</label>
+                        <select name="course" id="courseSelect" class="form-select">
+                            <option value="">All Courses</option>
+                            {% for course in courses %}
+                                <option value="{{ course.id }}" {% if selected_course and selected_course.id == course.id %}selected{% endif %}>
+                                    {{ course.course_code }} - {{ course.course_title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-funnel me-1"></i>
+                            Generate Report
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Export Options -->
+                <div class="row g-2 mb-4">
+                    <div class="col-12">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">
+                                    <i class="bi bi-download me-2"></i>
+                                    Export Options
+                                </h6>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <button type="button" class="btn btn-success w-100" onclick="exportAttendanceData()">
+                                            <i class="bi bi-file-earmark-spreadsheet me-2"></i>
+                                            Export Attendance Details
+                                        </button>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button type="button" class="btn btn-info w-100" onclick="exportStudentSummary()">
+                                            <i class="bi bi-people me-2"></i>
+                                            Export Student Summary
+                                        </button>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <button type="button" class="btn btn-warning w-100" onclick="exportSessionsSummary()">
+                                            <i class="bi bi-calendar3 me-2"></i>
+                                            Export Sessions Summary
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        CSV files will include current filter settings. Exports may take a few moments for large datasets.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Overview -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card blue">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="stat-icon" style="background: #3b82f6;">
+                    <i class="bi bi-calendar3"></i>
+                </div>
+                <div class="text-end">
+                    <div class="stat-number">{{ total_sessions }}</div>
+                    <div class="stat-label">Total Sessions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card green">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="stat-icon" style="background: #10b981;">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="text-end">
+                    <div class="stat-number">{{ completed_sessions }}</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card yellow">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="stat-icon" style="background: #f59e0b;">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="text-end">
+                    <div class="stat-number">{{ total_students }}</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card purple">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="stat-icon" style="background: #8b5cf6;">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <div class="text-end">
+                    <div class="stat-number">{{ overall_attendance_rate }}%</div>
+                    <div class="stat-label">Attendance Rate</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Performance -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-lines-fill me-2"></i>
+                    Student Performance
+                    {% if selected_course %}
+                        - {{ selected_course.course_code }}
+                    {% endif %}
+                </h5>
+                <button type="button" class="btn btn-outline-light btn-sm" onclick="exportStudentSummary()">
+                    <i class="bi bi-download me-1"></i>
+                    Export Table
+                </button>
+            </div>
+            <div class="card-body">
+                {% if student_performance %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Student</th>
+                                    <th>Matric Number</th>
+                                    <th>Level</th>
+                                    <th>Attendance Rate</th>
+                                    <th>Performance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in student_performance %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ forloop.counter }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.student.face_image %}
+                                                <img src="{{ item.student.face_image.url }}" 
+                                                     alt="{{ item.student.get_full_name }}"
+                                                     class="rounded-circle me-2"
+                                                     style="width: 32px; height: 32px; object-fit: cover;">
+                                            {% else %}
+                                                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2"
+                                                     style="width: 32px; height: 32px;">
+                                                    <i class="bi bi-person text-muted small"></i>
+                                                </div>
+                                            {% endif %}
+                                            {{ item.student.get_full_name }}
+                                        </div>
+                                    </td>
+                                    <td>{{ item.student.matric_number }}</td>
+                                    <td>{{ item.student.get_level_display }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 80px; height: 10px;">
+                                                <div class="progress-bar 
+                                                    {% if item.attendance_percentage >= 80 %}bg-success
+                                                    {% elif item.attendance_percentage >= 60 %}bg-warning
+                                                    {% else %}bg-danger{% endif %}" 
+                                                     data-width="{{ item.attendance_percentage }}"></div>
+                                            </div>
+                                            <span class="small fw-semibold">{{ item.attendance_percentage }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if item.attendance_percentage >= 80 %}
+                                            <span class="badge bg-success">Excellent</span>
+                                        {% elif item.attendance_percentage >= 60 %}
+                                            <span class="badge bg-warning">Good</span>
+                                        {% elif item.attendance_percentage >= 40 %}
+                                            <span class="badge bg-orange">Fair</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Poor</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    {% if student_performance|length >= 20 %}
+                        <div class="card-footer text-center bg-light">
+                            <small class="text-muted">
+                                Showing top 20 students. Export CSV for complete data.
+                            </small>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="bi bi-graph-up display-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No attendance data</h5>
+                        <p class="text-muted">No attendance records found for the selected criteria.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Progress Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-download me-2"></i>
+                    Exporting Data
+                </h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mb-0">Preparing your CSV file...</p>
+                <small class="text-muted">This may take a few moments for large datasets.</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar widths from data attributes
+    const progressBars = document.querySelectorAll('.progress-bar[data-width]');
+    progressBars.forEach(bar => {
+        const width = bar.getAttribute('data-width');
+        bar.style.width = width + '%';
+    });
+});
+
+function getFilterParams() {
+    const form = document.getElementById('reportForm');
+    const formData = new FormData(form);
+    const params = new URLSearchParams();
+    
+    for (let [key, value] of formData.entries()) {
+        if (value) {
+            params.append(key, value);
+        }
+    }
+    
+    return params.toString();
+}
+
+function showExportModal() {
+    const modal = new bootstrap.Modal(document.getElementById('exportModal'));
+    modal.show();
+    return modal;
+}
+
+function exportAttendanceData() {
+    const modal = showExportModal();
+    const params = getFilterParams();
+    const url = `{% url 'export_attendance_csv' %}?${params}`;
+    
+    // Create a temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Hide modal after a short delay
+    setTimeout(() => {
+        modal.hide();
+        showMessage('Attendance data export started. Download will begin shortly.', 'success');
+    }, 1500);
+}
+
+function exportStudentSummary() {
+    const modal = showExportModal();
+    const params = getFilterParams();
+    const url = `{% url 'export_student_summary_csv' %}?${params}`;
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setTimeout(() => {
+        modal.hide();
+        showMessage('Student summary export started. Download will begin shortly.', 'success');
+    }, 1500);
+}
+
+function exportSessionsSummary() {
+    const modal = showExportModal();
+    const params = getFilterParams();
+    const url = `{% url 'export_sessions_csv' %}?${params}`;
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setTimeout(() => {
+        modal.hide();
+        showMessage('Sessions summary export started. Download will begin shortly.', 'success');
+    }, 1500);
+}
+
+function showMessage(message, type) {
+    // Create toast notification
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+        }
+    }, 5000);
+}
+
+// Set today's date as default for date inputs if empty
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    
+    dateInputs.forEach(input => {
+        if (!input.value) {
+            if (input.name === 'date_to') {
+                input.value = today;
+            } else if (input.name === 'date_from') {
+                // Set to 30 days ago
+                const thirtyDaysAgo = new Date();
+                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                input.value = thirtyDaysAgo.toISOString().split('T')[0];
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,457 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Re-enroll Face - E-Attendance{% endblock %}
+{% block page_title %}Re-enroll Student Faces{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-arrow-clockwise me-2"></i>
+                    Face Re-enrollment
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Update or re-enroll student faces for improved recognition accuracy. This is useful when the initial enrollment was poor quality or recognition accuracy has decreased.
+                </p>
+
+                <!-- Filter Controls -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <input type="text" 
+                               id="searchInput" 
+                               class="form-control" 
+                               placeholder="Search students..."
+                               onkeyup="filterStudents()">
+                    </div>
+                    <div class="col-md-3">
+                        <select id="levelFilter" class="form-select" onchange="filterStudents()">
+                            <option value="">All Levels</option>
+                            <option value="100">100 Level</option>
+                            <option value="200">200 Level</option>
+                            <option value="300">300 Level</option>
+                            <option value="400">400 Level</option>
+                            <option value="500">500 Level</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="statusFilter" class="form-select" onchange="filterStudents()">
+                            <option value="">All Status</option>
+                            <option value="enrolled">Face Enrolled</option>
+                            <option value="not-enrolled">Not Enrolled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-primary w-100" onclick="resetFilters()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                {% if students %}
+                    <div class="row" id="studentsContainer">
+                        {% for student in students %}
+                        <div class="col-md-6 col-lg-4 mb-4 student-card" 
+                             data-name="{{ student.get_full_name|lower }}" 
+                             data-matric="{{ student.matric_number|lower }}"
+                             data-level="{{ student.level }}"
+                             data-status="{% if student.face_enrolled %}enrolled{% else %}not-enrolled{% endif %}">
+                            <div class="card h-100 {% if not student.face_enrolled %}border-warning{% elif student.get_attendance_percentage < 50 %}border-danger{% else %}border-success{% endif %}">
+                                <div class="card-body text-center">
+                                    <!-- Student Photo -->
+                                    <div class="mb-3 position-relative">
+                                        {% if student.face_image %}
+                                            <img src="{{ student.face_image.url }}" 
+                                                 alt="{{ student.get_full_name }}"
+                                                 class="rounded-circle shadow"
+                                                 style="width: 100px; height: 100px; object-fit: cover;">
+                                            <!-- Quality indicator -->
+                                            <div class="position-absolute top-0 end-0">
+                                                {% if student.get_attendance_percentage >= 80 %}
+                                                    <span class="badge bg-success rounded-pill">High</span>
+                                                {% elif student.get_attendance_percentage >= 50 %}
+                                                    <span class="badge bg-warning rounded-pill">Medium</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger rounded-pill">Low</span>
+                                                {% endif %}
+                                            </div>
+                                        {% else %}
+                                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto shadow"
+                                                 style="width: 100px; height: 100px;">
+                                                <i class="bi bi-person display-5 text-muted"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Student Info -->
+                                    <h6 class="card-title mb-1">{{ student.get_full_name }}</h6>
+                                    <p class="text-muted small mb-2">{{ student.matric_number }}</p>
+                                    <p class="text-muted small mb-3">{{ student.level }} Level - {{ student.department }}</p>
+                                    
+                                    <!-- Status Badges -->
+                                    <div class="mb-3">
+                                        {% if student.face_enrolled %}
+                                            <span class="badge bg-success mb-1">
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Face Enrolled
+                                            </span>
+                                            <br>
+                                            <small class="text-muted">
+                                                Recognition Rate: {{ student.get_attendance_percentage }}%
+                                            </small>
+                                        {% else %}
+                                            <span class="badge bg-warning mb-1">
+                                                <i class="bi bi-exclamation-circle me-1"></i>
+                                                Not Enrolled
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Action Buttons -->
+                                    <div class="d-grid gap-2">
+                                        <a href="{% url 'enroll_student_face' student.id %}" 
+                                           class="btn {% if student.face_enrolled %}btn-warning{% else %}btn-primary{% endif %} btn-sm">
+                                            <i class="bi bi-{% if student.face_enrolled %}arrow-clockwise{% else %}camera{% endif %} me-1"></i>
+                                            {% if student.face_enrolled %}Re-enroll Face{% else %}Enroll Face{% endif %}
+                                        </a>
+                                        
+                                        {% if student.face_enrolled %}
+                                            <button class="btn btn-outline-info btn-sm" 
+                                                    onclick="testRecognition('{{ student.id }}', '{{ student.get_full_name|escapejs }}')">
+                                                <i class="bi bi-eye me-1"></i>
+                                                Test Recognition
+                                            </button>
+                                            
+                                            <button class="btn btn-outline-danger btn-sm" 
+                                                    onclick="deleteFaceData('{{ student.id }}', '{{ student.get_full_name|escapejs }}')">
+                                                <i class="bi bi-trash me-1"></i>
+                                                Delete Face Data
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Last Updated -->
+                                    {% if student.face_enrolled %}
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                <i class="bi bi-clock me-1"></i>
+                                                Updated: {{ student.updated_at|date:"M d, Y" }}
+                                            </small>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- No Results Message -->
+                    <div id="noResultsMessage" class="text-center py-5" style="display: none;">
+                        <div class="mb-3">
+                            <i class="bi bi-search display-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No students found</h5>
+                        <p class="text-muted">Try adjusting your search criteria.</p>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="bi bi-people display-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No students available</h5>
+                        <p class="text-muted">You need to add students first before enrolling faces.</p>
+                        <a href="{% url 'add_student' %}" class="btn btn-primary">
+                            <i class="bi bi-person-plus me-2"></i>
+                            Add Students
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Recognition Modal -->
+<div class="modal fade" id="testRecognitionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-eye me-2"></i>
+                    Test Face Recognition
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="testCameraContainer" class="camera-container mb-3" style="max-width: 480px; margin: 0 auto;">
+                    <video id="testVideo" class="camera-feed" autoplay muted playsinline style="display: none; width: 100%; border-radius: 0.5rem;"></video>
+                    <div id="testCameraPlaceholder" class="bg-light rounded p-5">
+                        <i class="bi bi-camera display-1 text-muted mb-3"></i>
+                        <p class="text-muted">Click "Start Test" to begin</p>
+                    </div>
+                </div>
+                
+                <div id="testStatus" class="mb-3">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Ready to test face recognition
+                    </div>
+                </div>
+                
+                <div id="testControls">
+                    <button id="startTest" class="btn btn-primary me-2">
+                        <i class="bi bi-play me-1"></i>
+                        Start Test
+                    </button>
+                    <button id="captureTest" class="btn btn-success me-2" style="display: none;">
+                        <i class="bi bi-camera me-1"></i>
+                        Test Recognition
+                    </button>
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x me-1"></i>
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .student-card {
+        transition: all 0.3s ease;
+    }
+    
+    .student-card.filtered-out {
+        display: none !important;
+    }
+    
+    .camera-container {
+        position: relative;
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+    
+    .camera-feed {
+        max-height: 400px;
+        object-fit: cover;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .badge.rounded-pill {
+        font-size: 0.7em;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var testStream = null;
+var currentTestStudentId = null;
+
+// Filter functions
+function filterStudents() {
+    var searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    var levelFilter = document.getElementById('levelFilter').value;
+    var statusFilter = document.getElementById('statusFilter').value;
+    
+    var studentCards = document.querySelectorAll('.student-card');
+    var visibleCount = 0;
+    
+    studentCards.forEach(function(card) {
+        var name = card.getAttribute('data-name');
+        var matric = card.getAttribute('data-matric');
+        var level = card.getAttribute('data-level');
+        var status = card.getAttribute('data-status');
+        
+        var matchesSearch = name.includes(searchTerm) || matric.includes(searchTerm);
+        var matchesLevel = !levelFilter || level === levelFilter;
+        var matchesStatus = !statusFilter || status === statusFilter;
+        
+        if (matchesSearch && matchesLevel && matchesStatus) {
+            card.classList.remove('filtered-out');
+            visibleCount++;
+        } else {
+            card.classList.add('filtered-out');
+        }
+    });
+    
+    // Show/hide no results message
+    var noResultsMsg = document.getElementById('noResultsMessage');
+    if (visibleCount === 0 && studentCards.length > 0) {
+        noResultsMsg.style.display = 'block';
+    } else {
+        noResultsMsg.style.display = 'none';
+    }
+}
+
+function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('levelFilter').value = '';
+    document.getElementById('statusFilter').value = '';
+    filterStudents();
+}
+
+// Test recognition functionality
+function testRecognition(studentId, studentName) {
+    currentTestStudentId = studentId;
+    
+    // Update modal title
+    document.querySelector('#testRecognitionModal .modal-title').innerHTML = 
+        '<i class="bi bi-eye me-2"></i>Test Face Recognition - ' + studentName;
+    
+    // Show modal
+    var modal = new bootstrap.Modal(document.getElementById('testRecognitionModal'));
+    modal.show();
+    
+    // Reset controls
+    document.getElementById('startTest').style.display = 'inline-block';
+    document.getElementById('captureTest').style.display = 'none';
+    document.getElementById('testVideo').style.display = 'none';
+    document.getElementById('testCameraPlaceholder').style.display = 'block';
+    
+    // Setup event listeners
+    document.getElementById('startTest').onclick = startTestCamera;
+    document.getElementById('captureTest').onclick = performTestRecognition;
+}
+
+async function startTestCamera() {
+    try {
+        testStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: 640, height: 480 }
+        });
+        
+        var video = document.getElementById('testVideo');
+        var placeholder = document.getElementById('testCameraPlaceholder');
+        
+        video.srcObject = testStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        
+        document.getElementById('startTest').style.display = 'none';
+        document.getElementById('captureTest').style.display = 'inline-block';
+        
+        document.getElementById('testStatus').innerHTML = 
+            '<div class="alert alert-success">' +
+                '<i class="bi bi-check-circle me-2"></i>' +
+                'Camera ready. Click "Test Recognition" to check face match.' +
+            '</div>';
+        
+    } catch (error) {
+        document.getElementById('testStatus').innerHTML = 
+            '<div class="alert alert-danger">' +
+                '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                'Camera error: ' + error.message +
+            '</div>';
+    }
+}
+
+async function performTestRecognition() {
+    var captureBtn = document.getElementById('captureTest');
+    var status = document.getElementById('testStatus');
+    
+    captureBtn.disabled = true;
+    captureBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Testing...';
+    
+    try {
+        // Capture frame from video
+        var video = document.getElementById('testVideo');
+        var canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        var context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0);
+        
+        var imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Send for testing (you'll need to create this endpoint)
+        var response = await fetch('/test-face-recognition/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: 'image=' + encodeURIComponent(imageData) + '&student_id=' + currentTestStudentId
+        });
+        
+        var result = await response.json();
+        
+        if (result.success) {
+            status.innerHTML = 
+                '<div class="alert alert-success">' +
+                    '<i class="bi bi-check-circle me-2"></i>' +
+                    'Face recognition successful! Confidence: ' + result.confidence + '%' +
+                '</div>';
+        } else {
+            status.innerHTML = 
+                '<div class="alert alert-warning">' +
+                    '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                    'Face not recognized or low confidence. Consider re-enrolling.' +
+                '</div>';
+        }
+        
+    } catch (error) {
+        status.innerHTML = 
+            '<div class="alert alert-danger">' +
+                '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                'Test failed: ' + error.message +
+            '</div>';
+    } finally {
+        captureBtn.disabled = false;
+        captureBtn.innerHTML = '<i class="bi bi-camera me-1"></i>Test Recognition';
+    }
+}
+
+// Delete face data
+function deleteFaceData(studentId, studentName) {
+    if (confirm('Are you sure you want to delete face data for ' + studentName + '? This action cannot be undone.')) {
+        fetch('/delete-face-data/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: 'student_id=' + studentId
+        }).then(function(response) {
+            if (response.ok) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function getCookie(name) {
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Clean up camera on modal close
+document.getElementById('testRecognitionModal').addEventListener('hidden.bs.modal', function() {
+    if (testStream) {
+        testStream.getTracks().forEach(function(track) {
+            track.stop();
+        });
+        testStream = null;
+    }
+});
+</script>
+{% endblock %}

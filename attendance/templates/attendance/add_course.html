@@ -1,0 +1,357 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Add Course - E-Attendance{% endblock %}
+{% block page_title %}Add Course{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Add New Course
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Course Information -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">
+                                <i class="bi bi-book me-2"></i>
+                                Course Information
+                            </h6>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.course_code.id_for_label }}" class="form-label">
+                                    Course Code <span class="text-danger">*</span>
+                                </label>
+                                {{ form.course_code }}
+                                {% if form.course_code.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.course_code.errors }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Example: CSC301, MTH101, ENG201
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.course_title.id_for_label }}" class="form-label">
+                                    Course Title <span class="text-danger">*</span>
+                                </label>
+                                {{ form.course_title }}
+                                {% if form.course_title.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.course_title.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.course_unit.id_for_label }}" class="form-label">
+                                            Course Units <span class="text-danger">*</span>
+                                        </label>
+                                        {{ form.course_unit }}
+                                        {% if form.course_unit.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.course_unit.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.level.id_for_label }}" class="form-label">
+                                            Level <span class="text-danger">*</span>
+                                        </label>
+                                        {{ form.level }}
+                                        {% if form.level.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.level.errors }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.semester.id_for_label }}" class="form-label">
+                                    Semester <span class="text-danger">*</span>
+                                </label>
+                                {{ form.semester }}
+                                {% if form.semester.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.semester.errors }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Course Details -->
+                        <div class="col-md-6">
+                            <h6 class="text-success mb-3">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Course Details
+                            </h6>
+                            
+                            <div class="mb-3">
+                                <label for="{{ form.description.id_for_label }}" class="form-label">
+                                    Description
+                                </label>
+                                {{ form.description }}
+                                {% if form.description.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.description.errors }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Brief description of the course content and objectives
+                                </div>
+                            </div>
+                            
+                            <!-- Course Preview -->
+                            <div class="card bg-light border-0">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title text-muted mb-2">
+                                        <i class="bi bi-eye me-2"></i>
+                                        Course Preview
+                                    </h6>
+                                    <div id="coursePreview">
+                                        <div class="text-center py-3">
+                                            <i class="bi bi-book display-4 text-muted"></i>
+                                            <p class="text-muted small mb-0">Fill the form to see preview</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between">
+                                <a href="{% url 'my_courses' %}" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-2"></i>
+                                    Back to Courses
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-warning me-2">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>
+                                        Reset Form
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-2"></i>
+                                        Add Course
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Examples Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="bi bi-lightbulb me-2"></i>
+                    Course Examples
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="text-primary">Computer Science</h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li><strong>Code:</strong> CSC301</li>
+                                <li><strong>Title:</strong> Data Structures</li>
+                                <li><strong>Units:</strong> 3</li>
+                                <li><strong>Level:</strong> 300</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="text-success">Mathematics</h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li><strong>Code:</strong> MTH201</li>
+                                <li><strong>Title:</strong> Linear Algebra</li>
+                                <li><strong>Units:</strong> 3</li>
+                                <li><strong>Level:</strong> 200</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="text-warning">Engineering</h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li><strong>Code:</strong> ENG401</li>
+                                <li><strong>Title:</strong> Control Systems</li>
+                                <li><strong>Units:</strong> 4</li>
+                                <li><strong>Level:</strong> 400</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.querySelector('form');
+    var preview = document.getElementById('coursePreview');
+    
+    // Form fields
+    var codeField = document.getElementById('{{ form.course_code.id_for_label }}');
+    var titleField = document.getElementById('{{ form.course_title.id_for_label }}');
+    var unitField = document.getElementById('{{ form.course_unit.id_for_label }}');
+    var levelField = document.getElementById('{{ form.level.id_for_label }}');
+    var semesterField = document.getElementById('{{ form.semester.id_for_label }}');
+    var descriptionField = document.getElementById('{{ form.description.id_for_label }}');
+    
+    // Update preview function
+    function updatePreview() {
+        var code = codeField.value || 'COURSE101';
+        var title = titleField.value || 'Course Title';
+        var unit = unitField.value || '3';
+        var level = levelField.options[levelField.selectedIndex].text || 'Not selected';
+        var semester = semesterField.options[semesterField.selectedIndex].text || 'Not selected';
+        var description = descriptionField.value || 'No description provided';
+        
+        // Truncate description if too long
+        if (description.length > 100) {
+            description = description.substring(0, 100) + '...';
+        }
+        
+        preview.innerHTML = 
+            '<div class="text-center mb-3">' +
+                '<div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 60px; height: 60px;">' +
+                    '<i class="bi bi-book"></i>' +
+                '</div>' +
+            '</div>' +
+            '<div class="text-center">' +
+                '<h6 class="mb-1">' + code + '</h6>' +
+                '<p class="text-muted small mb-2">' + title + '</p>' +
+                '<div class="small">' +
+                    '<div class="mb-1"><strong>Units:</strong> ' + unit + '</div>' +
+                    '<div class="mb-1"><strong>Level:</strong> ' + level + '</div>' +
+                    '<div class="mb-1"><strong>Semester:</strong> ' + semester + '</div>' +
+                    '<div class="text-muted" style="font-size: 0.8em;">' + description + '</div>' +
+                '</div>' +
+            '</div>';
+    }
+    
+    // Add event listeners
+    var fields = [codeField, titleField, unitField, levelField, semesterField, descriptionField];
+    fields.forEach(function(field) {
+        if (field) {
+            field.addEventListener('input', updatePreview);
+            field.addEventListener('change', updatePreview);
+        }
+    });
+    
+    // Initial preview update
+    updatePreview();
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        var hasErrors = false;
+        
+        // Check required fields
+        if (!codeField.value.trim()) {
+            showFieldError(codeField, 'Course code is required');
+            hasErrors = true;
+        }
+        
+        if (!titleField.value.trim()) {
+            showFieldError(titleField, 'Course title is required');
+            hasErrors = true;
+        }
+        
+        if (!unitField.value) {
+            showFieldError(unitField, 'Course units are required');
+            hasErrors = true;
+        }
+        
+        if (!levelField.value) {
+            showFieldError(levelField, 'Level is required');
+            hasErrors = true;
+        }
+        
+        if (!semesterField.value) {
+            showFieldError(semesterField, 'Semester is required');
+            hasErrors = true;
+        }
+        
+        if (hasErrors) {
+            e.preventDefault();
+            showMessage('Please fix the errors above', 'error');
+        }
+    });
+    
+    function showFieldError(field, message) {
+        // Remove existing error
+        var existingError = field.parentNode.querySelector('.field-error');
+        if (existingError) {
+            existingError.remove();
+        }
+        
+        // Add error styling
+        field.classList.add('is-invalid');
+        
+        // Add error message
+        var errorDiv = document.createElement('div');
+        errorDiv.className = 'text-danger small mt-1 field-error';
+        errorDiv.textContent = message;
+        field.parentNode.appendChild(errorDiv);
+        
+        // Remove error on input
+        field.addEventListener('input', function() {
+            field.classList.remove('is-invalid');
+            var errorToRemove = field.parentNode.querySelector('.field-error');
+            if (errorToRemove) {
+                errorToRemove.remove();
+            }
+        }, { once: true });
+    }
+    
+    function showMessage(message, type) {
+        var toast = document.createElement('div');
+        toast.className = 'alert alert-' + (type === 'error' ? 'danger' : type) + ' alert-dismissible fade show position-fixed';
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        toast.innerHTML = 
+            message +
+            '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+        
+        document.body.appendChild(toast);
+        
+        setTimeout(function() {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 5000);
+    }
+    
+    // Auto-format course code to uppercase
+    if (codeField) {
+        codeField.addEventListener('input', function() {
+            this.value = this.value.toUpperCase();
+        });
+    }
+});
+</script>
+{% endblock %}
