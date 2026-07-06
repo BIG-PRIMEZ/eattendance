@@ -1,0 +1,33 @@
+[project]
+name = "eattendance"
+version = "0.1.0"
+description = "Django electronic attendance system with facial recognition"
+requires-python = "==3.12.*"
+dependencies = [
+    "Django==4.2.7",
+    "djangorestframework==3.14.0",
+    "dlib",
+    "face-recognition==1.3.0",
+    "face_recognition_models==0.3.0",
+    "numpy==1.26.0",
+    "opencv-contrib-python==4.8.1.78",
+    "opencv-python==4.8.1.78",
+    "Pillow==10.1.0",
+    "python-decouple==3.8",
+    "pytz==2025.2",
+    # face_recognition_models imports pkg_resources at load time; Python 3.12
+    # venvs don't ship setuptools, and setuptools>=81 dropped pkg_resources.
+    "setuptools>=70,<81",
+    # attendance/views.py imports utils_enhanced at module load, which imports
+    # sklearn + mediapipe — so these are required for the app to start at all.
+    "scikit-learn>=1.0.0",
+    "mediapipe>=0.8.0",
+]
+
+[tool.uv]
+# This is a Django application, not a distributable library — don't build it as a package.
+package = false
+
+# dlib compiles from source and needs cmake available at build time.
+[tool.uv.extra-build-dependencies]
+dlib = ["cmake"]
