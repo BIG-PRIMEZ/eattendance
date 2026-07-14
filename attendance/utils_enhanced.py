@@ -16,7 +16,6 @@ from typing import List, Dict, Optional, Tuple, Any
 import pickle
 from sklearn.preprocessing import normalize
 from sklearn.metrics.pairwise import cosine_similarity
-import mediapipe as mp  #Install mediapipe for full functionality
 import base64
 
 logger = logging.getLogger(__name__)
@@ -31,15 +30,7 @@ class EnhancedImageProcessor:
         self.min_face_size = (100, 100)
         self.max_image_size = getattr(settings, 'MAX_FACE_IMAGE_SIZE', (800, 600))
         self.min_image_size = getattr(settings, 'MIN_FACE_IMAGE_SIZE', (100, 100))
-        
-        # Initialize MediaPipe face detection for better preprocessing
-        self.mp_face_detection = mp.solutions.face_detection
-        self.mp_drawing = mp.solutions.drawing_utils
-        self.face_detection = self.mp_face_detection.FaceDetection(
-            model_selection=1,  # 0 for close faces, 1 for far faces
-            min_detection_confidence=0.5
-        )
-    
+
     def preprocess_image_for_recognition(self, image: np.ndarray) -> List[np.ndarray]:
         """
         Advanced preprocessing to generate multiple enhanced versions of the image

@@ -28,7 +28,7 @@ uv run python manage.py runserver
 
 Dependency gotchas baked into `pyproject.toml` (don't undo these):
 - **`setuptools>=70,<81`** — `face_recognition_models` imports `pkg_resources` at load; Python 3.12 venvs omit setuptools, and setuptools ≥81 removed `pkg_resources` entirely. Both bounds are load-bearing.
-- **`scikit-learn` + `mediapipe` are required, not optional** — `attendance/views.py` imports `utils_enhanced` at module top, so the whole app fails to import without them.
+- **`scikit-learn` is required, not optional** — `attendance/views.py` imports `utils_enhanced` at module top, so the whole app fails to import without it.
 - Add a dep with `uv add <pkg>`; the legacy `requirements.txt` (UTF-16, hardcoded Windows dlib wheel) and `requirements-macos.txt` are superseded — ignore them.
 
 ## Management Commands
@@ -56,7 +56,7 @@ uv run python manage.py test attendance                   # NOTE: attendance/tes
 ### Face recognition layers
 Two parallel implementations — most features have a base and an "enhanced" variant, wired through separate URLs/views:
 - **`attendance/utils.py`** — `ImageProcessor`, `FaceRecognitionService`, `FaceQualityAssessor`. Pure `face_recognition` + OpenCV. Always importable.
-- **`attendance/utils_enhanced.py`** — `AdvancedFaceRecognitionService`, ensemble voting, cosine similarity, face alignment. **Hard-imports sklearn + mediapipe**, and `views.py` imports it at module top — so these are required for the app to boot at all, not just for the `*_enhanced` routes.
+- **`attendance/utils_enhanced.py`** — `AdvancedFaceRecognitionService`, ensemble voting, cosine similarity, face alignment. **Hard-imports sklearn**, and `views.py` imports it at module top — so sklearn is required for the app to boot at all, not just for the `*_enhanced` routes.
 
 ### Media layout (`media/`)
 `student_faces/`, `lecturer_photos/`, `recognition_attempts/`. `MEDIA_ROOT/student_faces` and `logs/` are auto-created on settings load. Media is served by Django only when `DEBUG=True` (`eattendance/urls.py`).

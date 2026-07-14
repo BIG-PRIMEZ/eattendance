@@ -19,9 +19,8 @@ dependencies = [
     # venvs don't ship setuptools, and setuptools>=81 dropped pkg_resources.
     "setuptools>=70,<81",
     # attendance/views.py imports utils_enhanced at module load, which imports
-    # sklearn + mediapipe — so these are required for the app to start at all.
+    # sklearn — so it's required for the app to start at all.
     "scikit-learn>=1.0.0",
-    "mediapipe>=0.8.0",
 ]
 
 [tool.uv]
